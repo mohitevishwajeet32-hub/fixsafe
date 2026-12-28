@@ -1,0 +1,20 @@
+{
+  "name": "fixsafe",
+  "version": "2.2.0",
+  "description": "Checks your app like an attacker, fixes what you approve in the right file, and proves each fix.",
+  "author": {
+    "name": "Vishwajeet"
+  },
+  "homepage": "https://github.com/mohitevishwajeet32-hub/fixsafe",
+  "repository": "https://github.com/mohitevishwajeet32-hub/fixsafe",
+  "license": "MIT",
+  "keywords": [
+    "security",
+    "security-audit",
+    "vibe-coding",
+    "agent-skills",
+    "android",
+    "supabase",
+    "code-review"
+  ]
+}

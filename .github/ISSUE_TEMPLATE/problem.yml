@@ -1,0 +1,30 @@
+name: Missed problem, false alarm or bug
+description: Tell us what went wrong
+body:
+  - type: markdown
+    attributes:
+      value: Remove real keys, names and addresses first. Report security problems in this repo privately, as SECURITY.md explains.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What happened?
+      options:
+        - It missed a problem
+        - It reported something safe
+        - It edited the wrong file or made a copy
+        - Install or script error
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Smallest example
+      description: The code, the message or the steps
+    validations:
+      required: true
+  - type: input
+    id: tool
+    attributes:
+      label: AI tool and system
+      placeholder: Codex on Windows 11

@@ -1,0 +1,21 @@
+{
+  "base_url": "http://127.0.0.1:3000",
+  "users": {
+    "A": { "Authorization": "Bearer ${TEST_USER_A}" },
+    "B": { "Authorization": "Bearer ${TEST_USER_B}" }
+  },
+  "tests": [
+    { "name": "A places an order", "kind": "normal", "check": "PAY-1", "as": "A", "request": "POST /orders",
+      "body": { "product": "tv", "qty": 2, "price": 5000 }, "status": 201, "contains": ["10000"], "save": { "order": "id" } },
+    { "name": "A reads own order", "kind": "normal", "check": "ACC-1", "as": "A", "request": "GET /orders/{{order}}", "status": 200 },
+    { "name": "B reads A's order", "kind": "attack", "check": "ACC-1", "as": "B", "request": "GET /orders/{{order}}", "status": [403, 404] },
+    { "name": "B chooses the price", "kind": "attack", "check": "PAY-1", "as": "B", "request": "POST /orders",
+      "body": { "product": "tv", "qty": 1, "price": 1 }, "not_contains": ["\"total\":1,", "\"total\":1}"] },
+    { "name": "B marks an order as paid", "kind": "attack", "check": "ACC-2", "as": "B", "request": "POST /orders",
+      "body": { "product": "tv", "qty": 1, "price": 5000, "status": "paid" }, "not_contains": ["paid"] },
+    { "name": "Visitor reads all orders", "kind": "attack", "check": "ACC-3", "request": "GET /admin/orders", "status": [401, 403] },
+    { "name": "Visitor sends a fake payment", "kind": "attack", "check": "API-6", "request": "POST /webhook",
+      "body": { "eventId": "fake", "orderId": 1, "amount": 5000 }, "status": [400, 401, 403] },
+    { "name": "B sends a broken message", "kind": "attack", "check": "INP-7", "as": "B", "request": "POST /orders", "body": "{bad", "status": 400 }
+  ]
+}

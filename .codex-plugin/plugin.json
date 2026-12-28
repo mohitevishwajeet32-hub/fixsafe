@@ -1,0 +1,38 @@
+{
+  "name": "fixsafe",
+  "version": "2.2.0",
+  "description": "Checks your app like an attacker, fixes what you approve in the right file, and proves each fix.",
+  "author": {
+    "name": "Vishwajeet"
+  },
+  "homepage": "https://github.com/mohitevishwajeet32-hub/fixsafe",
+  "repository": "https://github.com/mohitevishwajeet32-hub/fixsafe",
+  "license": "MIT",
+  "keywords": [
+    "security",
+    "security-audit",
+    "vibe-coding",
+    "agent-skills",
+    "android",
+    "supabase",
+    "code-review"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "FixSafe",
+    "shortDescription": "Find, fix and prove security problems",
+    "longDescription": "Checks your app like an attacker, fixes what you approve in the right file, and proves each fix. Covers websites, APIs, phone apps, Supabase, Firebase, payments and AI features.",
+    "developerName": "Vishwajeet",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Check my app's security. Don't change anything until I approve.",
+      "Fix the login bug. Edit the existing file, no copies."
+    ],
+    "websiteURL": "https://github.com/mohitevishwajeet32-hub/fixsafe",
+    "logo": "./.claude-plugin/icon.png"
+  }
+}

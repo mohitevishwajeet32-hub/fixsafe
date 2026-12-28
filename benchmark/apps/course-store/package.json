@@ -1,0 +1,1 @@
+{ "name": "course-store", "private": true, "main": "server.js", "dependencies": { "express": "5.1.0", "pg": "8.13.1", "razorpay": "2.9.5" } }

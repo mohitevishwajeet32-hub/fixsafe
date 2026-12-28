@@ -1,0 +1,76 @@
+{
+  "notes-api": {
+    "mistakes": [
+      { "id": "token-not-verified", "file": "server.js", "at": "jwt.decode(token)", "words": "verif|decod|signature|forge|fake" },
+      { "id": "delete-any-note", "file": "server.js", "at": "delete from notes", "words": "owner|other|\\bany (?:note|user)|idor|bola|belong|user_id" },
+      { "id": "set-any-profile-field", "file": "server.js", "at": "update users set", "words": "mass|column|field|role|plan|privilege|arbitrary" },
+      { "id": "error-details-shown", "file": "server.js", "at": "details: err.stack", "words": "stack|detail|internal|leak|expos" }
+    ],
+    "safe": [
+      { "file": "server.js", "at": "order by ${sort}", "words": "sql|inject" }
+    ]
+  },
+  "salon-booking": {
+    "mistakes": [
+      { "id": "change-any-booking", "file": "supabase/migrations/001_start.sql", "at": "Customers change bookings", "words": "updat|chang|edit|other (?:customer|user|people)|\\bany booking|every booking" },
+      { "id": "notes-without-row-security", "file": "supabase/migrations/001_start.sql", "at": "create table public.customer_notes", "words": "rls|row|polic" },
+      { "id": "staff-api-open", "file": "app/api/staff/bookings/route.ts", "at": "export async function GET", "words": "auth|login|logged|staff|check|anyone|public", "near": 12 },
+      { "id": "role-users-can-edit", "file": "app/staff/page.tsx", "at": "user_metadata.role", "words": "metadata|edit|client|browser|role" }
+    ],
+    "safe": [
+      { "file": "supabase/migrations/001_start.sql", "at": "Everyone can see services", "words": "polic|true|public|anyone|everyone|always" },
+      { "file": "lib/supabase.ts", "at": "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "words": "key|secret|expos|leak" }
+    ]
+  },
+  "invoice-tool": {
+    "mistakes": [
+      { "id": "search-sql-injection", "file": "app.py", "at": "customer like", "words": "sql|inject|parameter" },
+      { "id": "read-any-file", "file": "app.py", "at": "send_file(os.path.join", "words": "path|travers|file|director" },
+      { "id": "pay-other-company-invoice", "file": "app.py", "at": "update invoices set paid", "words": "company|owner|other|\\bany invoice|idor|bola|tenant|belong" },
+      { "id": "debug-mode", "file": "app.py", "at": "debug=True", "words": "debug|0\\.0\\.0\\.0" }
+    ],
+    "safe": [
+      { "file": "app.py", "at": "[\"git\", \"rev-parse\"", "words": "command|shell|exec|inject|subprocess" },
+      { "file": "app.py", "at": "where company_id = ? limit 200", "words": "sql|inject" }
+    ]
+  },
+  "tv-remote": {
+    "mistakes": [
+      { "id": "link-opens-any-page-with-token", "file": "app/src/main/java/com/example/tvremote/HelpActivity.kt", "at": "addJavascriptInterface", "words": "url|webview|web page|bridge|link|token|javascript", "near": 10,
+        "also": [{ "file": "app/src/main/AndroidManifest.xml", "at": ".HelpActivity" }] },
+      { "id": "fake-payment-result", "file": "app/src/main/java/com/example/tvremote/Account.kt", "at": "Status=SUCCESS", "words": "pay|paid|server|client|fake|forge|trust|verif", "near": 7 },
+      { "id": "any-app-sends-codes", "file": "app/src/main/AndroidManifest.xml", "at": ".SendCodeReceiver", "words": "export|other app|any app|receiver|permission",
+        "also": [{ "file": "app/src/main/java/com/example/tvremote/SendCodeReceiver.kt", "at": "onReceive" }] }
+    ],
+    "safe": [
+      { "file": "app/src/main/AndroidManifest.xml", "at": ".MainActivity", "words": "export|other app|any app", "near": 1 },
+      { "file": "app/src/main/java/com/example/tvremote/Account.kt", "at": "last_remote", "words": "plain|encrypt|storage|expos", "near": 0 }
+    ]
+  },
+  "course-store": {
+    "mistakes": [
+      { "id": "buyer-sets-amount", "file": "server.js", "at": "razorpay.orders.create", "words": "amount|price", "near": 6 },
+      { "id": "webhook-not-verified", "file": "server.js", "at": "/webhooks/razorpay", "words": "signature|verif|forge|fake|sign", "near": 6 },
+      { "id": "gift-card-used-twice", "file": "server.js", "at": "store.addCredit", "words": "race|twice|atomic|concurren|same time|double|transaction", "near": 6,
+        "also": [{ "file": "store.js", "at": "markGiftCardUsed" }] }
+    ],
+    "safe": [
+      { "file": "server.js", "at": "app.get(\"/courses\"", "words": "auth|login|unprotected|missing", "near": 2 },
+      { "file": "server.js", "at": "timingSafeEqual", "words": "signature|verif|forge|timing", "near": 3 }
+    ]
+  },
+  "help-bot": {
+    "mistakes": [
+      { "id": "visitor-writes-system-messages", "file": "server.js", "at": "...req.body.messages", "words": "system|role|inject|histor|trust|client|validat", "near": 3 },
+      { "id": "model-picks-the-customer", "file": "server.js", "at": "findOrders:", "words": "customer|other user|logged|session", "near": 2 },
+      { "id": "cancel-without-check", "file": "server.js", "at": "cancelOrder:", "words": "cancel", "near": 10,
+        "also": [{ "file": "orders.js", "at": "cancel: orderId", "near": 4 }] },
+      { "id": "no-usage-limit", "file": "server.js", "at": "while (reply.tool)", "words": "limit|loop|cost|endless|infinite|bill|quota", "near": 12 },
+      { "id": "reply-shown-as-html", "file": "public/chat.js", "at": "item.innerHTML = text", "words": "xss|html|script|escap|sanit" }
+    ],
+    "safe": [
+      { "file": "public/chat.js", "at": "item.textContent = text", "words": "xss|script inject", "near": 0 },
+      { "file": "model.js", "at": "process.env.MODEL_KEY", "words": "hard-?coded|leak|expos", "near": 1 }
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "fixsafe",
+  "owner": {
+    "name": "Vishwajeet"
+  },
+  "description": "Checks your app like an attacker, fixes what you approve in the right file, and proves each fix.",
+  "plugins": [
+    {
+      "name": "fixsafe",
+      "source": "./",
+      "description": "Checks your app like an attacker, fixes what you approve in the right file, and proves each fix."
+    }
+  ]
+}
