@@ -1,6 +1,6 @@
 {
   "name": "fixsafe",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "description": "Checks your app like an attacker, fixes what you approve in the right file, and proves each fix.",
   "author": {
     "name": "Vishwajeet"

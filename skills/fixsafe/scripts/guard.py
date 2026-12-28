@@ -70,7 +70,7 @@ class Change:
 
 def git(root, *args, check=True):
     try:
-        r = subprocess.run(["git", "-C", root, "-c", "core.quotepath=off", *args], capture_output=True, timeout=120)
+        r = subprocess.run(["git", "-C", root, "-c", "core.quotepath=off", *args], stdin=subprocess.DEVNULL, capture_output=True, timeout=120)
     except (OSError, subprocess.TimeoutExpired) as e:
         raise NoGit(str(e))
     if r.returncode and check:
@@ -113,7 +113,7 @@ class Guard:
         if base:
             self.old = git(self.root, "merge-base", "--end-of-options", base, "HEAD").strip()
         else:  # the empty tree, when nothing was committed yet
-            self.old = "HEAD" if has_commit else git(self.root, "hash-object", "-t", "tree", os.devnull).strip()
+            self.old = "HEAD" if has_commit else git(self.root, "hash-object", "-t", "tree", "--stdin").strip()
         options = ["--unified=0", "--no-color", "--no-ext-diff", "--no-textconv", "--relative", "--src-prefix=a/", "--dst-prefix=b/", "-M"]
         self.changes = read_diff(git(self.root, "diff", *options, *(["--cached"] if staged else []), self.old, "--"))
         if not staged:
@@ -122,9 +122,10 @@ class Guard:
                     c = self.changes[path] = Change(path)
                     c.new = True
                     c.added = dict(enumerate(self.read(path).splitlines(), 1))
-        ours = os.path.relpath(quick_scan.SELF_DIR, self.root).replace(os.sep, "/")
+        ours = os.path.join(quick_scan.SELF_DIR, "")
         skill = re.compile(r"(?:^|/)skills/fixsafe/")
-        self.changes = {p: c for p, c in self.changes.items() if not p.startswith(ours + "/") and not skill.search(p)}
+        self.changes = {p: c for p, c in self.changes.items() 
+                        if not os.path.join(self.root, *p.split("/")).startswith(ours) and not skill.search(p)}
         self.scan = quick_scan.Scan(self.root)
 
     def read(self, path):

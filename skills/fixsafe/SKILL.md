@@ -4,7 +4,7 @@ description: Security audit, repair and clean code editing for websites, APIs, A
 license: MIT
 compatibility: Works in any agent that reads SKILL.md. The optional scanners need Python 3.9+ and no extra packages. Git is optional.
 metadata:
-  version: "2.2.0"
+  version: "2.2.1"
 ---
 
 # FixSafe

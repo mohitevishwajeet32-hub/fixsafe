@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.1 (28 December 2026)
+
+- Fixed: `guard.py` stopped with an error on Windows when the skill and the project were on different drives
+- The installers and all tests now also run on Windows and macOS after every change
+
 ## 2.2.0 (28 December 2026)
 
 - New name: FixSafe, before this app-security-guard. The installer removes the old copy

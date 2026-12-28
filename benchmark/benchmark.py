@@ -116,7 +116,8 @@ def score(folder):
 def prepare(folder):
     if os.path.exists(folder) and os.listdir(folder):
         raise SystemExit("Choose a new or empty folder")
-    if os.path.commonpath([os.path.realpath(folder), os.path.realpath(os.path.join(HERE, ".."))]) == os.path.realpath(os.path.join(HERE, "..")):
+    repo = os.path.join(os.path.realpath(os.path.join(HERE, "..")), "")
+    if os.path.join(os.path.realpath(folder), "").startswith(repo):
         raise SystemExit("Choose a folder outside this repository, so the AI cannot read the answers")
     for app in answers():
         shutil.copytree(os.path.join(HERE, "apps", app), os.path.join(folder, app))
