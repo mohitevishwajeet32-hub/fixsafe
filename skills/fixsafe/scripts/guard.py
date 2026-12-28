@@ -281,7 +281,7 @@ def main():
     if a.json:
         print(json.dumps({"changed_files": len(g.changes), "leads": leads}, indent=2))
     else:
-        print("Guard: %d changed files, %s." % (len(g.changes), "%d leads" % len(leads) if leads else "no new problem seen"))
+        print("Guard: %d changed files, %s." % (len(g.changes), "%d lead%s" % (len(leads), "" if len(leads) == 1 else "s") if leads else "no new problem seen"))
         for f in leads[:SHOW]:
             print("- %s: %s (`%s`)" % (f["level"].upper(), f["title"], f["file"] + (":%d" % f["line"] if f["line"] else "")))
             if f["text"]:

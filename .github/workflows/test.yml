@@ -7,9 +7,13 @@ permissions:
 jobs:
   test:
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-24.04, windows-latest] # Python 3.9 is not offered on Ubuntu 26.04
         python: ["3.9", "3.13"]
+        include:
+          - os: macos-latest
+            python: "3.13"
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -26,3 +30,21 @@ jobs:
       - run: python tests/test_benchmark.py
       - run: python tests/check_skill.py
       - run: node examples/weak-shop/prove.js
+      - name: Install into a project (macOS and Linux)
+        if: runner.os != 'Windows'
+        run: |
+          mkdir "$RUNNER_TEMP/my app"
+          ./install.sh "$RUNNER_TEMP/my app" --rules
+          ./install.sh "$RUNNER_TEMP/my app" --rules
+          diff -r skills/fixsafe "$RUNNER_TEMP/my app/.claude/skills/fixsafe"
+          diff -r skills/fixsafe "$RUNNER_TEMP/my app/.agents/skills/fixsafe"
+          test "$(grep -c clean-edit:start "$RUNNER_TEMP/my app/AGENTS.md")" = 1
+      - name: Install into a project (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          mkdir "%RUNNER_TEMP%\my app"
+          powershell -ExecutionPolicy Bypass -File .\install.ps1 -Project "%RUNNER_TEMP%\my app" -Rules || exit /b 1
+          powershell -ExecutionPolicy Bypass -File .\install.ps1 -Project "%RUNNER_TEMP%\my app" -Rules || exit /b 1
+          python "%RUNNER_TEMP%\my app\.claude\skills\fixsafe\scripts\quick_scan.py" "%RUNNER_TEMP%\my app" || exit /b 1
+          python -c "import os,sys; t=open(os.path.join(os.environ['RUNNER_TEMP'],'my app','AGENTS.md'),encoding='utf-8').read(); sys.exit(t.count('clean-edit:start')!=1)" || exit /b 1
