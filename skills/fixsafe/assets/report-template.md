@@ -33,6 +33,7 @@ One line for every ID in `references/checklist.md`. Use PASS, FAIL, N/A or CAN'T
 ### [SEC-01] [Plain title] (from [check ID])
 
 - **Severity:** [level], because [reason]
+- **Reference:** [CWE number and OWASP category, for example CWE-639, A01:2025]
 - **Certainty:** Confirmed / Likely / Needs checking
 - **Where:** `file:line`
 - **What an attacker gains:** [one or two sentences]

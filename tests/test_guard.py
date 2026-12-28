@@ -151,6 +151,23 @@ class Guard(unittest.TestCase):
             r = subprocess.run([sys.executable, GUARD, d], capture_output=True, text=True, encoding="utf-8")
             self.assertIn("`a.js:1`", r.stdout, r.stderr)
 
+    def test_accepting_a_warning_is_visible(self):
+        with Project() as p:
+            p.write({"src/a.js": "eval(a); // fixsafe-ignore: EVAL input is a constant\n"})
+            self.assertEqual(p.leads(), [("NEW_IGNORE", "src/a.js", 1)])
+            p.commit()
+            p.write({"src/routes.js": "// fixsafe-ignore: PROTECTION_REMOVED the gateway checks login now\n" + ROUTES.replace("requireUser, ", "")})
+            self.assertEqual({x[0] for x in p.leads()}, {"NEW_IGNORE"})
+
+    def test_sarif_paths_start_at_the_repository(self):
+        with Project() as p, tempfile.TemporaryDirectory() as d:
+            p.write({"src/a b.js": "eval(a);\n"})
+            out = os.path.join(d, "o.sarif")
+            p.run("--sarif", out, folder="src")
+            with open(out, encoding="utf-8") as f:
+                result = json.load(f)["runs"][0]["results"][0]
+            self.assertEqual(result["locations"][0]["physicalLocation"]["artifactLocation"]["uri"], "src/a%20b.js")
+
     def test_exit_codes_and_masking(self):
         key = "sk_" + "live_" + "a1B2c3D4e5F6g7H8i9J0k1L2"
         with Project() as p:

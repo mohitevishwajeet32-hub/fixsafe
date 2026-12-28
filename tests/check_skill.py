@@ -49,7 +49,7 @@ if "## %s " % version not in read("CHANGELOG.md"):
 checks = len(re.findall(r"^- \*\*[A-Z]{3}-\d+\*\*", read("skills", "fixsafe", "references", "checklist.md"), re.M))
 if "%d checks" % checks not in read("README.md"):
     errors.append("README.md gives the wrong number of checks. There are %d" % checks)
-for page in ("README.md", "CONTRIBUTING.md", "SECURITY.md"):
+for page in ("README.md", "CONTRIBUTING.md", "SECURITY.md", "benchmark/README.md"):
     for link in re.findall(r"""(?:\]\(|src="|srcset="|href=")([^)"#]+)""", read(page)):
         if "://" not in link and not os.path.exists(os.path.join(repo, link)):
             errors.append("%s links to a missing file: %s" % (page, link))

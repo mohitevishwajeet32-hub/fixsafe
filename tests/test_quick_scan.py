@@ -143,6 +143,30 @@ class QuickScan(unittest.TestCase):
             self.assertIn("25 more in 1 files: `app/a.js` (25)", out)
             self.assertEqual(len(json.loads(scan(d, "--json").stdout)["findings"]), 30)
 
+    def test_accepted_leads_need_a_reason(self):
+        with tempfile.TemporaryDirectory() as d:
+            build(d, {"a.js": "eval(x); // fixsafe-ignore: EVAL input is a constant\n",
+                      "b.js": "// fixsafe-ignore: EVAL input is a constant\neval(x);\neval(y);\n",
+                      "c.js": "eval(x); // fixsafe-ignore: EVAL\n", "d.js": "eval(x); // fixsafe-ignore: RAW_HTML wrong rule here\n"}, False)
+            r = json.loads(scan(d, "--json").stdout)
+            self.assertEqual(sorted((f["file"], f["line"]) for f in r["findings"]), [("b.js", 3), ("c.js", 1), ("d.js", 1)])
+            self.assertEqual(len(r["ignored"]), 2)
+
+    def test_sarif(self):
+        with tempfile.TemporaryDirectory() as d:
+            build(d, WEAK, False)
+            out = os.path.join(d, "out.sarif")
+            r = scan(d, "--sarif", out, "--json")
+            with open(out, encoding="utf-8") as f:
+                text = f.read()
+            run = json.loads(text)["runs"][0]
+            self.assertEqual(len(run["results"]), len(json.loads(r.stdout)["findings"]))
+            self.assertEqual({x["id"] for x in run["tool"]["driver"]["rules"]}, {x["ruleId"] for x in run["results"]})
+            prints = [x["partialFingerprints"]["fixsafe/v1"] for x in run["results"]]
+            self.assertEqual(len(prints), len(set(prints)))
+            for key in (STRIPE, AWS):
+                self.assertNotIn(key, text)
+
     def test_changes_nothing(self):
         with tempfile.TemporaryDirectory() as d:
             build(d, WEAK, True)

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.3.0 (28 December 2026)
+
+- Added a GitHub Action that checks each pull request
+- `guard.py` and `quick_scan.py` can write SARIF with CWE numbers
+- A lead can be accepted with `fixsafe-ignore` and a reason. New exceptions stay visible
+- Mapped the checklist to the OWASP Top 10:2025, API Security, LLM and MASVS lists
+- The skill now speaks to engineers and to people who do not code, each in a fitting way
+
 ## 2.2.1 (28 December 2026)
 
 - Fixed: `guard.py` stopped with an error on Windows when the skill and the project were on different drives

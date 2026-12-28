@@ -11,6 +11,28 @@ Use this for every full audit, so nothing is skipped by accident. Copy each ID i
 
 For a check that covers many places, list every route, table or file you looked at.
 
+## Standards
+
+Use this table to name the matching category in a report. It is a guide, not a claim of compliance.
+
+| Area | OWASP Top 10:2025 | API Security 2023 | Other |
+| --- | --- | --- | --- |
+| KEY | A04, A07 | API8 | MASVS-STORAGE |
+| LOG | A07 | API2 | MASVS-AUTH |
+| ACC | A01 | API1, API3, API5 | MASVS-AUTH |
+| DAT | A01, A02, A05 | API1 | |
+| INP | A01 (SSRF, redirects), A05, A10 | API7 | |
+| API | A01, A02, A06 | API3, API4, API6, API8, API9 | |
+| PAY | A06, A08 | API6, API10 | |
+| AIX | A05, A06 | API4 | LLM01, LLM02, LLM05, LLM06, LLM07, LLM08, LLM10 |
+| SUP | A03, A08 | | |
+| GOL | A02, A09 | API8, API9 | |
+| COS | A06 | API4 | |
+| PRI | A01, A02 | | MASVS-PRIVACY |
+| MOB | A01, A04, A07 | | MASVS-STORAGE, NETWORK, PLATFORM, CODE, RESILIENCE |
+
+LLM codes are from the OWASP Top 10 for LLM Applications 2025.
+
 ## KEY: Secrets
 
 - **KEY-1** No private key reaches the browser, phone app or built files

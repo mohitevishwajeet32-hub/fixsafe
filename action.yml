@@ -1,0 +1,42 @@
+name: FixSafe guard
+description: Checks each pull request for removed protection, open routes, leaked keys and risky new code
+branding:
+  icon: check-circle
+  color: green
+inputs:
+  path:
+    description: Folder of the project
+    default: "."
+  base:
+    description: Commit or branch to compare with. Found automatically for pull requests and pushes
+    default: ""
+  fail-on:
+    description: Fail the check at this level or higher (low, medium, high, critical or none)
+    default: high
+  sarif:
+    description: File name for the SARIF report
+    default: fixsafe.sarif
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        PROJECT: ${{ inputs.path }}
+        BASE: ${{ inputs.base || github.event.pull_request.base.sha || github.event.before }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        SARIF: ${{ inputs.sarif }}
+        ACTION: ${{ github.action_path }}
+      run: |
+        case "$BASE" in ""|0000000*) BASE="HEAD^" ;; esac
+        if ! git -C "$PROJECT" rev-parse --verify -q --end-of-options "$BASE^{commit}" >/dev/null; then
+          echo "::error::FixSafe cannot find the commit to compare with. Set fetch-depth: 0 on actions/checkout."
+          exit 2
+        fi
+        py="$(command -v python3 || command -v python)"
+        set -- "$PROJECT" --base "$BASE" --sarif "$SARIF"
+        if [ "$FAIL_ON" != "none" ]; then set -- "$@" --fail-on "$FAIL_ON"; fi
+        code=0
+        "$py" "$ACTION/skills/fixsafe/scripts/guard.py" "$@" > "$RUNNER_TEMP/fixsafe.md" || code=$?
+        cat "$RUNNER_TEMP/fixsafe.md"
+        cat "$RUNNER_TEMP/fixsafe.md" >> "$GITHUB_STEP_SUMMARY"
+        exit "$code"

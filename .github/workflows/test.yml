@@ -48,3 +48,38 @@ jobs:
           powershell -ExecutionPolicy Bypass -File .\install.ps1 -Project "%RUNNER_TEMP%\my app" -Rules || exit /b 1
           python "%RUNNER_TEMP%\my app\.claude\skills\fixsafe\scripts\quick_scan.py" "%RUNNER_TEMP%\my app" || exit /b 1
           python -c "import os,sys; t=open(os.path.join(os.environ['RUNNER_TEMP'],'my app','AGENTS.md'),encoding='utf-8').read(); sys.exit(t.count('clean-edit:start')!=1)" || exit /b 1
+  action:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Make a project that loses its login check
+        shell: bash
+        run: |
+          git init -q -b main shop && cd shop
+          git config user.name test && git config user.email test@example.com
+          echo 'app.get("/orders", requireUser, show);' > routes.js && git add . && git commit -qm one
+          echo 'app.get("/orders", show);' > routes.js && git add . && git commit -qm two
+      - id: bad
+        uses: ./
+        continue-on-error: true
+        with:
+          path: shop
+          base: HEAD^
+      - uses: ./
+        with:
+          path: shop
+          base: HEAD^
+          fail-on: none
+      - name: Check the results
+        shell: bash
+        env:
+          OUTCOME: ${{ steps.bad.outcome }}
+        run: |
+          test "$OUTCOME" = failure
+          grep -q PROTECTION_REMOVED fixsafe.sarif

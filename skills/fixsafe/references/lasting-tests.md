@@ -88,3 +88,5 @@ To stop risky changes automatically, the user can add this to their build checks
 ```
 python guard.py . --base origin/main --fail-on high
 ```
+
+If a lead is acceptable, the user can accept it with a comment on the line above it: `fixsafe-ignore: RULE_NAME reason`. Never add this comment yourself without asking. The guard shows each new one, so it is seen in review. Deleted security tests cannot be accepted this way.

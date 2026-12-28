@@ -4,7 +4,7 @@ description: Security audit, repair and clean code editing for websites, APIs, A
 license: MIT
 compatibility: Works in any agent that reads SKILL.md. The optional scanners need Python 3.9+ and no extra packages. Git is optional.
 metadata:
-  version: "2.2.1"
+  version: "2.3.0"
 ---
 
 # FixSafe
@@ -35,7 +35,7 @@ These protect the user's app and other people while you work.
 
 ## How to talk to the user
 
-Many users do not write code. Reply in their language, and keep technical names in English. Use short, plain words and say what could really happen. Keep chat brief and put details in the report. Never ask for a key or password; ask a yes or no question about it.
+Match the user. Some are professional engineers and some do not write code. Judge this from their messages and the project. With engineers, name the weakness, the CWE and the code path directly. With others, use short, plain words and say what could really happen. If you can't tell, lead with the plain sentence and add the technical detail after it. Reply in their language, and keep technical names in English. Keep chat brief and put details in the report. Never ask for a key or password; ask a yes or no question about it.
 
 ## Workflow
 
@@ -87,7 +87,7 @@ Read `references/attacker-review.md`. Combine small weaknesses into realistic at
 
 ### 5. Report and get approval
 
-Write the report to `AUDIT.md` in the project, using `assets/report-template.md`. Add `AUDIT.md` to `.gitignore` first, because it lists weak points. These are the only two files you may touch before approval. Order by real damage: data theft and account takeover first, then money, then disruption, then hygiene. For each finding, explain in plain words what an attacker gains, then give the evidence and the fix.
+Write the report to `AUDIT.md` in the project, using `assets/report-template.md`. Add `AUDIT.md` to `.gitignore` first, because it lists weak points. These are the only two files you may touch before approval. Order by real damage: data theft and account takeover first, then money, then disruption, then hygiene. For each finding, explain in plain words what an attacker gains, then give the evidence, the CWE number and the fix. The "Standards" table in the checklist gives the OWASP category.
 
 Check the report with `python scripts/check_audit.py /path/to/AUDIT.md`. It finds missing results, wrong totals and lines that do not exist. It cannot tell whether a line is the right one, so open each `file:line` you cite once more before you finish.
 

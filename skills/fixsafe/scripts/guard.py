@@ -21,7 +21,7 @@ sys.path.insert(0, HERE)
 sys.dont_write_bytecode = True
 import find_copies  # noqa: E402
 import quick_scan  # noqa: E402
-from quick_scan import DEV_PATH, JS, LEVELS, TEST_PATH, redact  # noqa: E402
+from quick_scan import DEV_PATH, IGNORE, JS, LEVELS, TEST_PATH, redact  # noqa: E402
 
 SHOW = 10
 CODE = quick_scan.CODE | {".sql", ".rules"}
@@ -149,10 +149,17 @@ class Guard:
         self.lost_protection()
         self.lost_tests()
         self.copies()
+        self.new_ignores()
         self.leads.sort(key=lambda f: (-LEVELS.index(f["level"]), f["file"], f["line"]))
         return self.leads
 
     def add(self, rule, level, path, line, title, hint, text=""):
+        c = self.changes.get(path)
+        if line and self.scan.is_ignored(rule, path, line):
+            return
+        # A removed line cannot hold a comment, so any new line in that file may give the reason.
+        if rule == "PROTECTION_REMOVED" and c and any(m.group(1) == rule for l in c.added.values() for m in IGNORE.finditer(l)):
+            return
         self.leads.append({"rule": rule, "level": level, "file": path, "line": line, "title": title, "hint": hint, "text": redact(text)})
 
     def risky_lines(self):
@@ -249,6 +256,16 @@ class Guard:
                     if SKIPPED.search(l):
                         self.add("SECURITY_TEST_SKIPPED", "high", c.path, n, "Security test switched off", "Turn it on again and fix the app.", l)
 
+    def new_ignores(self):
+        """A warning that was switched off is shown once, so nobody can hide a problem quietly."""
+        for c in self.changes.values():
+            if os.path.splitext(c.path)[1].lower() in (".md", ".mdc", ".txt"):
+                continue
+            for n, l in c.added.items():
+                for m in IGNORE.finditer(l):
+                    self.leads.append({"rule": "NEW_IGNORE", "level": "low", "file": c.path, "line": n, "title": "A warning was accepted: " + m.group(1),
+                                       "hint": "A person should agree with the reason.", "text": redact(l)})
+
     def copies(self):
         every = {p: "" for p in (git(self.root, "ls-files") or "").splitlines()}
         every.update({p: "" for p, c in self.changes.items() if not c.deleted})
@@ -266,7 +283,8 @@ def main():
     which.add_argument("--staged", action="store_true", help="only what is ready to commit")
     which.add_argument("--base", help="everything since this branch, for example origin/main")
     ap.add_argument("--json", action="store_true")
-    ap.add_argument("--fail-on", choices=LEVELS)
+    ap.add_argument("--sarif", metavar="FILE", help="also write a SARIF report for code scanning tools")
+    ap.add_argument("--fail-on", choices=LEVELS, help="exit 1 if a lead of this level or higher exists")
     a = ap.parse_args()
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -291,6 +309,8 @@ def main():
         if len(leads) > SHOW:
             print("- and %d more. Use --json for all." % (len(leads) - SHOW))
         print("This is a quick look at new changes, not a full review.")
+    if a.sarif:
+        quick_scan.write_sarif(a.sarif, leads, "FixSafe guard", git(g.root, "rev-parse", "--show-prefix").strip())
     if a.fail_on and any(LEVELS.index(f["level"]) >= LEVELS.index(a.fail_on) for f in leads):
         return 1
     return 0

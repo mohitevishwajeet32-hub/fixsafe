@@ -8,11 +8,13 @@ Usage: python quick_scan.py PROJECT [--history] [--json] [--fail-on LEVEL]
 Exit codes: 0 finished, 1 finding at or above --fail-on, 2 could not scan
 """
 import argparse
+import hashlib
 import json
 import os
 import re
 import subprocess
 import sys
+from urllib.parse import quote
 
 LEVELS = ["low", "medium", "high", "critical"]
 SKIP_DIRS = {
@@ -153,6 +155,24 @@ AGENT_CONFIG = re.compile(
     r"(?:^|/)(?:\.claude/settings(?:\.local)?\.json|\.mcp\.json|\.cursor/mcp\.json|\.vscode/(?:mcp|tasks)\.json|\.gemini/settings\.json|\.codex/config\.toml)$")
 
 
+# Common Weakness Enumeration number for each rule, used in SARIF reports
+CWE = {
+    "SECRET": 798, "SECRET_IN_HISTORY": 798, "TRACKED_SECRET_FILE": 538, "ENV_NOT_IGNORED": 538, "PUBLIC_SECRET": 200,
+    "RULE_ALLOW_ALL": 862, "RTDB_ALLOW_ALL": 862, "RLS_ALWAYS_TRUE": 862, "RLS_DISABLED": 862, "TABLE_NO_RLS": 862,
+    "USER_METADATA": 807, "ROLE_IN_USER_METADATA": 807, "GRANT_PUBLIC": 732, "SQL_JOINED": 89, "SQL_FORMATTED": 89,
+    "NOSQL_BODY": 943, "COMMAND_EXEC": 78, "COMMAND_IMPORT": 78, "EVAL": 95, "UNSAFE_LOAD": 502, "RAW_HTML": 79,
+    "CORS_ANY": 942, "CORS_REFLECT": 942, "JWT_NOT_VERIFIED": 347, "TLS_OFF": 295, "WEAK_HASH": 328, "WEAK_RANDOM": 338,
+    "TOKEN_LOCALSTORAGE": 922, "LOG_SECRET": 532, "FORWARDED_FOR": 348, "OPEN_REDIRECT": 601, "FILE_FROM_REQUEST": 22,
+    "ERROR_DETAILS": 209, "DEBUG_ON": 489, "IOS_CLEARTEXT": 319, "MOBILE_PLAIN_TOKEN": 312, "ANDROID_DEBUGGABLE": 489,
+    "ANDROID_CLEARTEXT": 319, "ANDROID_BACKUP": 530, "ANDROID_JS_BRIDGE": 749, "ANDROID_MUTABLE_PI": 927,
+    "ANDROID_WORLD": 732, "ANDROID_EXPORTED": 926, "WP_PUBLIC_AJAX": 862, "WP_OPEN_REST": 862, "PR_TARGET": 829,
+    "ACTION_NOT_PINNED": 829, "NEW_ROUTE": 306, "PROTECTION_REMOVED": 693,
+}
+# An accepted lead needs a rule and a reason: fixsafe-ignore: RAW_HTML text is cleaned in render()
+IGNORE = re.compile(r"fixsafe-ignore:\s*([A-Z_]+)\s+(\S.{4,})")
+HOME = "https://github.com/mohitevishwajeet32-hub/fixsafe"
+
+
 def mask(value):
     return value[:4] + "****" if len(value) > 8 else "****"
 
@@ -210,14 +230,23 @@ def secret_hits(line, path=""):
 class Scan:
     def __init__(self, root):
         self.root = os.path.realpath(root)
+        self.ignored, self.marked = [], {}
         self.findings, self.seen = [], set()
         self.files = 0
         self.skipped = []
+
+    def is_ignored(self, rule, path, line):
+        """True if this line, or the line above it, accepts the rule and gives a reason."""
+        lines = self.marked.get(path, [])
+        return any(m.group(1) == rule for l in lines[max(0, line - 2):line] for m in IGNORE.finditer(l))
 
     def add(self, rule, level, path, line, title, hint, text=""):
         key = (rule, path, line, title)
         if key not in self.seen:
             self.seen.add(key)
+            if line and self.is_ignored(rule, path, line):
+                self.ignored.append({"rule": rule, "level": level, "file": path, "line": line})
+                return
             self.findings.append({"rule": rule, "level": level, "file": path, "line": line,
                                   "title": title, "hint": hint, "text": redact(text)})
 
@@ -267,6 +296,8 @@ class Scan:
         self.findings.sort(key=lambda f: (-LEVELS.index(f["level"]), f["file"], f["line"]))
 
     def check_file(self, rel, name, ext, text):
+        if "fixsafe-ignore:" in text:
+            self.marked[rel] = text.splitlines()
         local_env = name.startswith(".env")
         doc = ext in {".md", ".mdc", ".txt"}
         # Look at the whole file first, so rules that cannot match are skipped for every line.
@@ -400,6 +431,36 @@ class Scan:
                                  "Replace it at the provider. Deleting the file does not remove it from history.", line[1:])
 
 
+def sarif(findings, tool, prefix=""):
+    """Findings as SARIF 2.1.0, the format that GitHub code scanning and many other tools read."""
+    score = {"critical": "9.5", "high": "8.0", "medium": "5.5", "low": "3.0"}
+    rules, results, seen = {}, [], {}
+    for f in findings:
+        rule = rules.setdefault(f["rule"], {
+            "id": f["rule"], "name": f["rule"], "level": f["level"], "helpUri": HOME,
+            "shortDescription": {"text": f["title"].split(": ")[0]}, "help": {"text": f["hint"]}})
+        if LEVELS.index(f["level"]) > LEVELS.index(rule["level"]):
+            rule["level"] = f["level"]
+        same = "%s|%s|%s|%s" % (f["rule"], f["file"], f["title"], "".join(f["text"].split()))
+        seen[same] = seen.get(same, 0) + 1
+        results.append({
+            "ruleId": f["rule"], "level": {"critical": "error", "high": "error", "medium": "warning", "low": "note"}[f["level"]],
+            "message": {"text": "%s. %s" % (f["title"], f["hint"])},
+            "locations": [{"physicalLocation": {"artifactLocation": {"uri": quote(prefix + f["file"])}, "region": {"startLine": max(1, f["line"])}}}],
+            "partialFingerprints": {"fixsafe/v1": hashlib.sha256(("%s|%d" % (same, seen[same])).encode("utf-8", "replace")).hexdigest()}})
+    for rule in rules.values():
+        tags = ["security"] + (["external/cwe/cwe-%03d" % CWE[rule["id"]]] if rule["id"] in CWE else [])
+        rule["properties"] = {"tags": tags, "security-severity": score[rule.pop("level")]}
+    return {"$schema": "https://json.schemastore.org/sarif-2.1.0.json", "version": "2.1.0", "runs": [{
+        "tool": {"driver": {"name": tool, "informationUri": HOME, "rules": list(rules.values())}}, "results": results}]}
+
+
+def write_sarif(path, findings, tool, prefix=""):
+    """The prefix is the project's folder inside its Git repository, so tools can find the files."""
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(sarif(findings, tool, prefix), f, indent=2)
+
+
 def report(scan):
     counts = {l: sum(f["level"] == l for f in scan.findings) for l in LEVELS}
     out = ["# Quick scan", "", "Files read: %d. Leads: %s." % (
@@ -432,6 +493,8 @@ def report(scan):
                     ". Use `--json` for the full list." if len(top) > 10 else ""))
         if group:
             out.append("")
+    if scan.ignored:
+        out += ["%d leads were accepted with a `fixsafe-ignore` comment. Use `--json` to list them." % len(scan.ignored), ""]
     if scan.skipped:
         out += ["## Not read", ""] + ["- " + s for s in scan.skipped[:20]]
         if len(scan.skipped) > 20:
@@ -444,6 +507,7 @@ def main():
     ap.add_argument("project")
     ap.add_argument("--history", action="store_true", help="also search Git history for keys")
     ap.add_argument("--json", action="store_true", help="print JSON")
+    ap.add_argument("--sarif", metavar="FILE", help="also write a SARIF report for code scanning tools")
     ap.add_argument("--fail-on", choices=LEVELS, help="exit 1 if a lead of this level or higher exists")
     a = ap.parse_args()
     if not os.path.isdir(a.project):
@@ -453,7 +517,9 @@ def main():
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     scan = Scan(a.project)
     scan.run(a.history)
-    print(json.dumps({"files": scan.files, "findings": scan.findings, "not_read": scan.skipped}, indent=2) if a.json else report(scan))
+    print(json.dumps({"files": scan.files, "findings": scan.findings, "ignored": scan.ignored, "not_read": scan.skipped}, indent=2) if a.json else report(scan))
+    if a.sarif:
+        write_sarif(a.sarif, scan.findings, "FixSafe scan", (scan.git("rev-parse", "--show-prefix") or "").strip())
     if a.fail_on and any(LEVELS.index(f["level"]) >= LEVELS.index(a.fail_on) for f in scan.findings):
         return 1
     return 0

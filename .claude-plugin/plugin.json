@@ -1,7 +1,7 @@
 {
   "name": "fixsafe",
-  "version": "2.2.1",
-  "description": "Checks your app like an attacker, fixes what you approve in the right file, and proves each fix.",
+  "version": "2.3.0",
+  "description": "Security reviews for AI coding agents: find the hole, fix it in the right file, and keep it closed.",
   "author": {
     "name": "Vishwajeet"
   },
